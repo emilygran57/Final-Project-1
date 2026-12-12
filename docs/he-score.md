@@ -49,18 +49,26 @@ nutrition grade:
 
 ### 3. Local economy (20%)
 
-The share of the price that stays in the local economy, from 0% to 100%:
+Based on the **local multiplier**: how much of each dollar keeps circulating in
+the community. Civic Economics studies find that about **48¢** of each dollar
+spent at a local independent business stays local, versus about **14¢** at a
+national chain and none for international companies.
+
+1. Each store has a sample spending split (local businesses / national chains
+   / international), e.g. Meijer 45 / 30 / 25 and Farmers Market 90 / 5 / 5.
+2. The product's local fit shifts that split: produce 1.2, dairy and eggs 1.1,
+   bread 1.0, meat 0.9, snacks 0.6, bananas 0.4 (imported).
+3. Then:
 
 ```
-Local share = store local share × product local fit (capped at 100%)
-Local points = Local share × 100
-Local dollars = price × Local share
+Stays local (per $1) = local × 0.48 + national × 0.14 + international × 0
+Local dollars        = price × stays local
+Local points         = stays local ÷ 0.48 × 100   (100 = every dollar at local businesses)
 ```
 
-- Store local share: Meijer 30% (a Michigan company), Whole Foods 20%,
-  Kroger 15%, Aldi 10%, Farmers Market 80%.
-- Product local fit: produce 1.2, dairy and eggs 1.1, bread 1.0, meat 0.9,
-  snacks 0.6, bananas 0.4 (imported).
+Per $100 spent: Farmers Market $43.90, Meijer $25.80, Whole Foods $18.70,
+Kroger $17.00, Aldi $11.80 stays local. The **Local Dollar** page shows this
+breakdown for a shopping list or any amount.
 
 ## Ratings
 
@@ -81,19 +89,19 @@ Local dollars = price × Local share
 
 | Product | Environment | Health | Local | HE Score |
 |---|---|---|---|---|
-| Apples | 95 | 90 (A) | 36 | **81** great |
-| Spinach | 90 | 90 (A) | 36 | **79** great |
-| Bananas | 79 | 90 (A) | 12 | **70** medium |
-| Greek Yogurt | 60 | 90 (A) | 33 | **65** medium |
-| Wheat Bread | 68 | 75 (B) | 30 | **63** medium |
-| Eggs | 48 | 90 (A) | 33 | **60** medium |
-| Milk | 55 | 75 (B) | 33 | **58** medium |
-| Rotisserie Chicken | 34 | 75 (B) | 27 | **47** low |
-| Potato Chips | 60 | 35 (D) | 18 | **43** low |
-| Doritos | 60 | 15 (E) | 18 | **36** low |
-| Steak | 0 | 55 (C) | 27 | **25** low |
+| Apples | 95 | 90 (A) | 61 | **86** great |
+| Spinach | 90 | 90 (A) | 61 | **84** great |
+| Bananas | 79 | 90 (A) | 31 | **73** medium |
+| Greek Yogurt | 60 | 90 (A) | 58 | **70** medium |
+| Wheat Bread | 68 | 75 (B) | 54 | **68** medium |
+| Eggs | 48 | 90 (A) | 58 | **65** medium |
+| Milk | 55 | 75 (B) | 58 | **63** medium |
+| Rotisserie Chicken | 34 | 75 (B) | 50 | **52** medium |
+| Potato Chips | 60 | 35 (D) | 39 | **47** low |
+| Doritos | 60 | 15 (E) | 39 | **40** low |
+| Steak | 0 | 55 (C) | 50 | **29** low |
 
-The same apples bought at a farmers market score **94**.
+The same apples bought at a farmers market score **95**.
 
 ## Data sources and what is still sample data
 
@@ -101,7 +109,7 @@ The same apples bought at a farmers market score **94**.
   Real products should use per-product data where available.
 - **Nutri-Score:** sample grades. Real grades can come from Open Food Facts by
   barcode, which also fits the Scan feature.
-- **Local shares and prices:** placeholders. These need real data from
+- **Store spending splits and prices:** placeholders. These need real data from
   stores, or survey or partner data.
 
 ## Open questions for the team

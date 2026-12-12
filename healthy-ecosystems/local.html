@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Local Dollar | Healthy Ecosystems</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&family=Mulish:wght@400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=15">
+</head>
+
+<body data-page="local">
+<div class="page">
+
+<header class="site-header bordered">
+  <a class="logo" href="index.html">
+    <img src="assets/logo.svg" alt="">
+    <span>Healthy<br>Ecosystems</span>
+  </a>
+
+  <nav class="main-nav">
+    <a href="index.html">Home</a>
+    <a href="demo.html" class="active">Demo</a>
+    <a href="features.html">Features</a>
+    <a href="about.html">About</a>
+  </nav>
+
+  <div class="header-actions">
+    <a href="profile.html">Sign In</a>
+    <a class="pill-button" href="demo.html">Get Started</a>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="sidebar">
+    <h2>Healthy Ecosystems</h2>
+    <nav class="side-nav">
+      <a href="demo.html"><img src="assets/nav-home.svg" alt="">Home</a>
+      <a href="search.html"><img src="assets/nav-search.svg" alt="">Search</a>
+      <a href="scan.html"><img src="assets/nav-scan.svg" alt="">Scan</a>
+      <a href="list.html"><img src="assets/nav-list.svg" alt="">List</a>
+      <a href="budget.html"><img src="assets/icon-budget.svg" alt="">Budget</a>
+      <a href="local.html" class="active"><img src="assets/icon-local.svg" alt="">Local Dollar</a>
+      <a href="profile.html"><img src="assets/nav-profile.svg" alt="">Profile</a>
+    </nav>
+  </aside>
+
+  <main class="app-main">
+    <h1 class="hello">Local Dollar</h1>
+    <p class="page-lead">See how much of what you spend stays in your community, where the rest goes, and how your choices add up across your neighborhood.</p>
+
+    <section class="local-card">
+      <h2>Emissions by Category</h2>
+      <p class="card-sub">Greenhouse-gas emissions from everything on <a href="list.html">your list</a>, by food group.</p>
+      <div class="donut-wrap">
+        <div class="donut" id="donut"></div>
+        <ul class="donut-legend" id="donut-legend"></ul>
+      </div>
+      <p class="donut-tip" id="donut-tip"></p>
+    </section>
+
+    <section class="local-card">
+      <h2>Local Dollar Amount</h2>
+      <div class="source-picker" role="group" aria-label="What to calculate">
+        <button type="button" data-source="list" aria-pressed="true">My shopping list</button>
+        <button type="button" data-source="amount" aria-pressed="false">An amount at one store</button>
+      </div>
+      <form class="local-form" id="local-form" hidden>
+        <div class="field inline">
+          <label for="amount">Amount spent</label>
+          <div class="money-input"><span>$</span><input id="amount" type="number" min="1" step="1" value="100" inputmode="decimal"></div>
+        </div>
+        <div class="field inline">
+          <label for="store">Store</label>
+          <select id="store" class="select store"></select>
+        </div>
+        <button class="button" type="submit">Calculate</button>
+      </form>
+      <p class="card-sub" id="list-source"></p>
+    </section>
+
+    <section class="local-result" aria-live="polite">
+      <p class="stays-amount" id="stays"></p>
+      <p class="stays-label">Stays in your local community</p>
+      <div class="split-bar" id="split-bar" aria-hidden="true"></div>
+      <ul class="split-list" id="split-list"></ul>
+      <p class="per-dollar" id="per-dollar"></p>
+    </section>
+
+    <section class="local-card neighbors">
+      <h2>If your neighbors did the same</h2>
+      <div class="field inline">
+        <label for="households">Households</label>
+        <input id="households" class="plain-input" type="number" min="1" step="1" value="100" inputmode="numeric">
+      </div>
+      <p class="neighbor-result" id="neighbor-result"></p>
+      <p class="card-sub" id="store-compare"></p>
+    </section>
+
+    <p class="sample-note">Recirculation rates come from Civic Economics local-multiplier studies: about 48¢ of each dollar spent at a local independent business stays in the community, versus about 14¢ at a national chain and none for international companies. Store spending splits, prices and emissions are sample data for this demo.</p>
+  </main>
+</div>
+
+<p class="copyright">© 2026 Healthy Ecosystems</p>
+</div>
+<script src="data.js?v=15"></script>
+<script src="app.js?v=15"></script>
+</body>
+</html>
