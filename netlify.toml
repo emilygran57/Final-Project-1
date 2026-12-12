@@ -1,0 +1,4 @@
+# Netlify settings for the Healthy Ecosystems site
+[build]
+  # Serve the Healthy Ecosystems site from the domain root; there is no build step
+  publish = "healthy-ecosystems"
