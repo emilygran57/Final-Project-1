@@ -249,7 +249,7 @@ const pages = {
     $("#d-emissions-note span").textContent = RATING_WORDS.emissions[er] + " impact per item";
 
     $("#d-local").textContent = money(summary.localDollars);
-    $("#d-local-note span").textContent = Math.round(summary.localShare * 100) + "% local spend";
+    $("#d-local-note span").textContent = Math.round(summary.localShare * 100) + "% stays local";
 
     renderGauge($("#d-health"), summary.health);
     const hr = rateScore(summary.health);
@@ -502,6 +502,88 @@ const pages = {
       });
       toast(plan.count + " items added to your list");
     });
+    render();
+  },
+
+  local: function () {
+    const summary = summarizeList(loadList());
+    const storeSelect = $("#store");
+    const households = $("#households");
+    const COLORS = { Meat: "#FF7D6C", Dairy: "#F1D84B", Produce: "#9AD339", Pantry: "#E8B38A", Snacks: "#B1B1B1" };
+    let source = "list";
+    let result;
+
+    // Emissions donut, drawn with SVG circles whose dashes are each category's share
+    const groups = emissionsByCategory(summary);
+    const totalKg = groups.reduce(function (t, g) { return t + g.kg; }, 0);
+    if (totalKg > 0) {
+      let offset = 0;
+      $("#donut").innerHTML = '<svg viewBox="0 0 42 42" width="220" height="220" role="img" aria-label="Emissions by food group">' +
+        '<circle cx="21" cy="21" r="15.9155" fill="none" stroke="#eae9e2" stroke-width="7"/>' +
+        groups.map(function (g) {
+          const pct = g.kg / totalKg * 100;
+          const arc = '<circle cx="21" cy="21" r="15.9155" fill="none" stroke="' + COLORS[g.category] + '" stroke-width="7" stroke-dasharray="' +
+            pct.toFixed(2) + " " + (100 - pct).toFixed(2) + '" stroke-dashoffset="' + (25 - offset).toFixed(2) + '"/>';
+          offset += pct;
+          return arc;
+        }).join("") +
+        '<text x="21" y="20.5" text-anchor="middle" class="donut-total">' + totalKg.toFixed(1) + '</text>' +
+        '<text x="21" y="25.5" text-anchor="middle" class="donut-unit">kg CO₂e</text></svg>';
+      $("#donut-legend").innerHTML = groups.map(function (g) {
+        return '<li><span class="swatch" style="background:' + COLORS[g.category] + '"></span>' + g.category +
+          '<strong>' + g.kg.toFixed(1) + " kg</strong><span>" + Math.round(g.kg / totalKg * 100) + "%</span></li>";
+      }).join("");
+      $("#donut-tip").textContent = groups[0].category + " makes up " + Math.round(groups[0].kg / totalKg * 100) +
+        "% of your list's emissions. Swapping there makes the biggest difference.";
+    } else {
+      $("#donut").innerHTML = "";
+      $("#donut-tip").innerHTML = 'Your list is empty. <a href="search.html">Add products</a> to see your emissions.';
+    }
+
+    fillSelect(storeSelect, STORES, "meijer");
+
+    function render() {
+      result = source === "list"
+        ? localDollarForList(summary)
+        : localDollarForAmount(Math.max(0, Number($("#amount").value) || 0), storeSelect.value);
+      const spent = result.spent || 0;
+      const pct = function (v) { return spent ? Math.round(v / spent * 100) : 0; };
+
+      $("#stays").textContent = money(result.stays);
+      $("#split-bar").innerHTML = ["local", "national", "international"].map(function (k) {
+        return '<div class="seg ' + k + '" style="width:' + (spent ? result[k] / spent * 100 : 0) + '%"></div>';
+      }).join("");
+      $("#split-list").innerHTML =
+        '<li class="local"><b>' + pct(result.local) + "%</b> Local businesses <span>" + money(result.local) + "</span></li>" +
+        '<li class="national"><b>' + pct(result.national) + "%</b> National chains <span>" + money(result.national) + "</span></li>" +
+        '<li class="international"><b>' + pct(result.international) + "%</b> International <span>" + money(result.international) + "</span></li>";
+      $("#per-dollar").innerHTML = spent
+        ? '<b class="green">$1.00</b> spent, <b class="green">' + money(result.stays / spent) + "</b> stays in your local economy"
+        : "Nothing to calculate yet.";
+      $("#list-source").innerHTML = source === "list"
+        ? (summary.rows.length ? "Based on the " + summary.rows.length + " items (" + money(summary.spent) + ") on <a href=\"list.html\">your list</a>, at the stores you chose." : 'Your list is empty. <a href="search.html">Add products</a> or calculate an amount instead.')
+        : "";
+
+      const n = Math.max(1, Math.round(Number(households.value) || 1));
+      $("#neighbor-result").innerHTML = "<strong>" + money(result.stays * n) + "</strong> would stay in your community every week, about <strong>" +
+        money(result.stays * n * 52) + "</strong> a year, if " + n + " households spent like this.";
+
+      const best = STORES.map(function (st) { return { store: st, stays: localDollarForAmount(100, st.id).stays }; })
+        .sort(function (a, b) { return b.stays - a.stays; });
+      $("#store-compare").textContent = "Per $100 spent: " + best.map(function (b) { return b.store.name + " " + money(b.stays); }).join(" · ") + " stays local.";
+    }
+
+    $all("[data-source]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        source = button.dataset.source;
+        $all("[data-source]").forEach(function (b) { b.setAttribute("aria-pressed", String(b === button)); });
+        $("#local-form").hidden = source !== "amount";
+        render();
+      });
+    });
+    $("#local-form").addEventListener("submit", function (event) { event.preventDefault(); render(); });
+    storeSelect.addEventListener("change", render);
+    households.addEventListener("input", render);
     render();
   },
 

@@ -19,13 +19,18 @@ const PRODUCTS = [
   { id: "doritos", name: "Doritos", category: "Snacks", emoji: "🌽", price: 4.99, weightKg: 0.28, co2PerKg: 2.5, nutriGrade: "E", localFit: 0.6 }
 ];
 
+// split: where each dollar spent at the store goes (sample estimates)
 const STORES = [
-  { id: "meijer", name: "Meijer", localShare: 0.3, priceFactor: 1.0, travel: 1.0 },
-  { id: "kroger", name: "Kroger", localShare: 0.15, priceFactor: 1.0, travel: 1.0 },
-  { id: "whole-foods", name: "Whole Foods", localShare: 0.2, priceFactor: 1.2, travel: 1.0 },
-  { id: "aldi", name: "Aldi", localShare: 0.1, priceFactor: 0.85, travel: 1.0 },
-  { id: "farmers-market", name: "Farmers Market", localShare: 0.8, priceFactor: 1.1, travel: 0.9 }
+  { id: "meijer", name: "Meijer", split: { local: 0.45, national: 0.3, international: 0.25 }, priceFactor: 1.0, travel: 1.0 },
+  { id: "kroger", name: "Kroger", split: { local: 0.15, national: 0.7, international: 0.15 }, priceFactor: 1.0, travel: 1.0 },
+  { id: "whole-foods", name: "Whole Foods", split: { local: 0.2, national: 0.65, international: 0.15 }, priceFactor: 1.2, travel: 1.0 },
+  { id: "aldi", name: "Aldi", split: { local: 0.1, national: 0.5, international: 0.4 }, priceFactor: 0.85, travel: 1.0 },
+  { id: "farmers-market", name: "Farmers Market", split: { local: 0.9, national: 0.05, international: 0.05 }, priceFactor: 1.1, travel: 0.9 }
 ];
+
+// Local multiplier: how much of each dollar keeps circulating in the community
+// (Civic Economics studies: about 48% for local independents, 14% for chains)
+const RECIRCULATION = { local: 0.48, national: 0.14, international: 0 };
 
 const WEEKLY_BUDGET = 100;
 const BUDGET_KEY = "he-weekly-budget";
@@ -77,6 +82,25 @@ const HE_SCORE = {
 
 function clamp(value, low, high) { return Math.max(low, Math.min(high, value)); }
 
+// Where a dollar spent on this product at this store goes. Products that are
+// easier to source locally (localFit above 1) shift more of it to local businesses.
+function spendSplit(product, store) {
+  const local = Math.min(1, store.split.local * product.localFit);
+  const others = store.split.national + store.split.international;
+  const rest = 1 - local;
+  return {
+    local: local,
+    national: others ? rest * store.split.national / others : 0,
+    international: others ? rest * store.split.international / others : 0
+  };
+}
+
+// Share of each dollar that stays in the local economy
+function staysLocalRate(split) {
+  return split.local * RECIRCULATION.local + split.national * RECIRCULATION.national +
+    split.international * RECIRCULATION.international;
+}
+
 function environmentScore(co2PerKg) {
   const range = Math.log(HE_SCORE.co2Worst / HE_SCORE.co2Best);
   return clamp(100 * (1 - Math.log(co2PerKg / HE_SCORE.co2Best) / range), 0, 100);
@@ -86,17 +110,22 @@ function environmentScore(co2PerKg) {
 function scoreProduct(product, store) {
   const co2PerKg = product.co2PerKg * store.travel;
   const price = product.price * store.priceFactor;
-  const localShare = Math.min(1, store.localShare * product.localFit);
+  const split = spendSplit(product, store);
+  const localShare = staysLocalRate(split);
+  // Local points compare against the best case: every dollar spent at local businesses
+  const localPoints = Math.min(100, localShare / RECIRCULATION.local * 100);
   const environment = environmentScore(co2PerKg);
   const health = HE_SCORE.nutriPoints[product.nutriGrade];
   const w = HE_SCORE.weights;
-  const ecosystem = w.environment * environment + w.health * health + w.local * localShare * 100;
+  const ecosystem = w.environment * environment + w.health * health + w.local * localPoints;
 
   return {
     emissions: product.weightKg * co2PerKg,
     price: price,
     localDollars: price * localShare,
     localShare: localShare,
+    localPoints: Math.round(localPoints),
+    split: split,
     environment: Math.round(environment),
     health: health,
     ecosystem: Math.round(ecosystem)
@@ -105,7 +134,7 @@ function scoreProduct(product, store) {
 
 // "good" / "okay" / "bad" ratings used for the colored tags
 function rateEmissions(kg) { return kg < 1 ? "good" : kg < 5 ? "okay" : "bad"; }
-function rateLocal(share) { return share >= 0.5 ? "good" : share >= 0.25 ? "okay" : "bad"; }
+function rateLocal(share) { const points = share / RECIRCULATION.local; return points >= 0.6 ? "good" : points >= 0.35 ? "okay" : "bad"; }
 function rateScore(score) { return score >= 75 ? "good" : score >= 50 ? "okay" : "bad"; }
 
 const RATING_WORDS = {
@@ -192,7 +221,7 @@ function setBudget(amount) {
 const PLAN_GOALS = {
   balanced: { label: "Balanced", value: function (s) { return s.ecosystem; } },
   health: { label: "Healthiest", value: function (s) { return s.health; } },
-  local: { label: "Most local", value: function (s) { return 20 + s.localShare * 80; } },
+  local: { label: "Most local", value: function (s) { return s.localPoints; } },
   // Lowest cost buys a smaller basket of cheaper items and keeps the rest as savings
   savings: { label: "Lowest cost", maxEach: 2, value: function (s) { return Math.max(0, 100 - s.price * 10); } }
 };
@@ -272,6 +301,40 @@ function budgetSwaps(summary) {
   }).filter(Boolean);
 }
 
+// ---------- Local dollar ----------
+// Where money spent goes, for either a shopping list or an amount at one store
+function localDollarBreakdown(rows) {
+  const total = { spent: 0, local: 0, national: 0, international: 0, stays: 0 };
+  rows.forEach(function (row) {
+    total.spent += row.price;
+    total.local += row.price * row.split.local;
+    total.national += row.price * row.split.national;
+    total.international += row.price * row.split.international;
+    total.stays += row.price * staysLocalRate(row.split);
+  });
+  return total;
+}
+
+function localDollarForList(summary) {
+  return localDollarBreakdown(summary.rows.map(function (row) {
+    return { price: row.score.price, split: row.score.split };
+  }));
+}
+
+function localDollarForAmount(amount, storeId) {
+  return localDollarBreakdown([{ price: amount, split: findStore(storeId).split }]);
+}
+
+// Emissions on a list, grouped by food category, largest first
+function emissionsByCategory(summary) {
+  const byCategory = {};
+  summary.rows.forEach(function (row) {
+    byCategory[row.product.category] = (byCategory[row.product.category] || 0) + row.score.emissions;
+  });
+  return Object.keys(byCategory).map(function (c) { return { category: c, kg: byCategory[c] }; })
+    .sort(function (a, b) { return b.kg - a.kg; });
+}
+
 function money(value) {
-  return "$" + value.toFixed(2);
+  return "$" + value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
