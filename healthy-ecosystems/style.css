@@ -1519,9 +1519,27 @@ a.feature-card:hover { transform: translateY(-4px); box-shadow: 0 8px 16px rgba(
 .tips li + li { margin-top: 8px; }
 .tips strong { text-transform: none; }
 
-.budget-link { position: absolute; top: 22px; right: 24px; font-size: 14px; font-weight: 700; }
+.card-cta {
+  position: absolute;
+  right: 20px;
+  top: 58px;
+  padding: 9px 14px;
+  border-radius: 30px;
+  background: var(--coral);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(255, 125, 108, 0.35);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.card-cta:hover { background: #f2604c; transform: translateY(-1px); }
 
 @media (max-width: 1240px) {
+  .card-cta { position: static; display: inline-block; margin-top: 12px; }
+  .metric { height: auto; min-height: 159px; padding-bottom: 20px; }
+  .budget-bar { width: auto; margin-right: 20px; }
   .plan-summary { grid-template-columns: repeat(2, 1fr); }
   .store-compare li { grid-template-columns: 1fr 80px 90px; }
 }
