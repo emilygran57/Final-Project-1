@@ -237,7 +237,8 @@ const pages = {
   demo: function () {
     const summary = summarizeList(loadList());
     const lists = topAndRecent(summary);
-    const left = WEEKLY_BUDGET - summary.spent;
+    const budget = getBudget();
+    const left = budget - summary.spent;
 
     $("#eco-big").innerHTML = summary.ecosystem + "/<small>100</small>";
     $("#eco-bar").style.width = summary.ecosystem + "%";
@@ -254,9 +255,9 @@ const pages = {
     const hr = rateScore(summary.health);
     setTag($("#d-health-level"), hr, RATING_WORDS.score[hr]);
 
-    $("#d-budget").innerHTML = "$" + Math.round(summary.spent) + "/<small>" + WEEKLY_BUDGET + "</small>";
+    $("#d-budget").innerHTML = "$" + Math.round(summary.spent) + "/<small>" + budget + "</small>";
     $("#d-budget-note").textContent = left >= 0 ? money(left) + " left to spend" : money(-left) + " over budget";
-    $("#d-budget-bar").style.width = Math.min(100, (summary.spent / WEEKLY_BUDGET) * 100) + "%";
+    $("#d-budget-bar").style.width = Math.min(100, (summary.spent / budget) * 100) + "%";
     $("#d-budget-bar").classList.toggle("over", left < 0);
 
     $("#top-items").innerHTML = itemRows(lists.top);
@@ -416,6 +417,92 @@ const pages = {
     $("#pf-top").innerHTML = itemRows(lists.top);
     $("#pf-recent").innerHTML = itemRows(lists.recent);
     renderLeaderboard(points, summary.ecosystem);
+  },
+
+  budget: function () {
+    const budgetInput = $("#budget");
+    const storeSelect = $("#store");
+    let goal = "balanced";
+    let plan;
+
+    budgetInput.value = getBudget();
+    fillSelect(storeSelect, STORES, "meijer");
+    $("#goals").innerHTML = Object.keys(PLAN_GOALS).map(function (id) {
+      return '<button type="button" data-goal="' + id + '" aria-pressed="' + (id === goal) + '">' + PLAN_GOALS[id].label + "</button>";
+    }).join("");
+
+    function render() {
+      const budget = Math.max(0, Number(budgetInput.value) || 0);
+      if (budget >= 10) setBudget(budget);
+      plan = planBasket(budget, storeSelect.value, goal);
+
+      $("#pl-spent").textContent = money(plan.spent);
+      $("#pl-left").textContent = money(plan.left);
+      $("#pl-day").textContent = money(plan.spent / 7);
+      $("#pl-score").innerHTML = plan.items.length
+        ? '<span class="pill ' + rateScore(plan.ecosystem) + '">' + plan.ecosystem + "</span>" : "–";
+      $("#pl-bar").style.width = budget ? Math.min(100, (plan.spent / budget) * 100) + "%" : "0";
+      $("#pl-groups").textContent = plan.items.length
+        ? plan.count + " items covering " + plan.groups.join(", ").toLowerCase() +
+          (plan.groups.length < PLAN_GROUPS.length ? " (not enough budget for every food group)" : "")
+        : "Enter a weekly budget of at least $" + Math.ceil(Math.min.apply(null, PRODUCTS.map(function (p) { return p.price; }))) + " to build a plan.";
+
+      $("#pl-items").innerHTML = plan.items.map(function (i) {
+        return "<tr>" +
+          '<td><a class="list-product" href="product.html?id=' + i.product.id + "&store=" + plan.store.id + '">' + productImage(i.product, "food") + escapeHTML(i.product.name) + "</a></td>" +
+          "<td>" + i.qty + "</td><td>" + money(i.score.price) + "</td><td>" + money(i.cost) + "</td>" +
+          '<td><span class="pill ' + rateScore(i.score.ecosystem) + '">' + i.score.ecosystem + "</span></td></tr>";
+      }).join("") || '<tr><td colspan="5" class="empty">Nothing fits this budget yet.</td></tr>';
+
+      const costs = STORES.map(function (st) { return { store: st, cost: basketCostAt(plan.items, st.id) }; })
+        .sort(function (a, b) { return a.cost - b.cost; });
+      const here = basketCostAt(plan.items, plan.store.id);
+      $("#pl-stores").innerHTML = plan.items.length ? costs.map(function (c, i) {
+        const diff = c.cost - here;
+        return '<li class="' + (c.store.id === plan.store.id ? "current" : "") + '">' +
+          '<span class="store-name">' + (i === 0 ? '<span class="pill good">Cheapest</span> ' : "") + c.store.name + "</span>" +
+          '<span class="store-cost">' + money(c.cost) + "</span>" +
+          '<span class="store-diff">' + (c.store.id === plan.store.id ? "your pick" : (Math.abs(diff) < 0.005 ? "same price" : diff < 0 ? "save " + money(-diff) : money(diff) + " more")) + "</span></li>";
+      }).join("") : "";
+
+      const tips = [];
+      if (plan.items.length && costs[0].store.id !== plan.store.id) {
+        tips.push("Shopping at <strong>" + costs[0].store.name + "</strong> would save " + money(here - costs[0].cost) + " on this same basket.");
+      }
+      if (plan.left >= 1) {
+        tips.push("You have <strong>" + money(plan.left) + "</strong> left over. Keep it for next week, or spend it on more produce rather than low-scoring extras.");
+      }
+      budgetSwaps(summarizeList(loadList())).forEach(function (sw) {
+        tips.push("On your list: swap <strong>" + escapeHTML(sw.from.product.name) + "</strong> for <strong>" + escapeHTML(sw.to.product.name) +
+          "</strong> to save " + money(sw.saves) + " with a score of " + sw.to.score.ecosystem + " instead of " + sw.from.score.ecosystem + ".");
+      });
+      const bestValue = plan.items.slice().sort(function (a, b) {
+        return b.score.ecosystem / b.score.price - a.score.ecosystem / a.score.price;
+      }).slice(0, 3).map(function (i) { return escapeHTML(i.product.name.toLowerCase()); });
+      if (bestValue.length) {
+        const named = bestValue.join(", ");
+        tips.push("<strong>" + named.charAt(0).toUpperCase() + named.slice(1) + "</strong> give the most score for each dollar in this basket. Build meals around them first.");
+      }
+      $("#pl-tips").innerHTML = tips.map(function (t) { return "<li>" + t + "</li>"; }).join("");
+    }
+
+    budgetInput.addEventListener("input", render);
+    storeSelect.addEventListener("change", render);
+    $all("[data-goal]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        goal = button.dataset.goal;
+        $all("[data-goal]").forEach(function (b) { b.setAttribute("aria-pressed", String(b === button)); });
+        render();
+      });
+    });
+    $("#planner").addEventListener("submit", function (event) { event.preventDefault(); });
+    $("#add-plan").addEventListener("click", function () {
+      plan.items.forEach(function (i) {
+        for (let n = 0; n < i.qty; n++) addToList(i.product.id, plan.store.id);
+      });
+      toast(plan.count + " items added to your list");
+    });
+    render();
   },
 
   scan: function () {

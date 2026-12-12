@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Budget | Healthy Ecosystems</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&family=Mulish:wght@400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=13">
+</head>
+
+<body data-page="budget">
+<div class="page">
+
+<header class="site-header bordered">
+  <a class="logo" href="index.html">
+    <img src="assets/logo.svg" alt="">
+    <span>Healthy<br>Ecosystems</span>
+  </a>
+
+  <nav class="main-nav">
+    <a href="index.html">Home</a>
+    <a href="demo.html" class="active">Demo</a>
+    <a href="features.html">Features</a>
+    <a href="about.html">About</a>
+  </nav>
+
+  <div class="header-actions">
+    <a href="profile.html">Sign In</a>
+    <a class="pill-button" href="demo.html">Get Started</a>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="sidebar">
+    <h2>Healthy Ecosystems</h2>
+    <nav class="side-nav">
+      <a href="demo.html"><img src="assets/nav-home.png" alt="">Home</a>
+      <a href="search.html"><img src="assets/nav-search.png" alt="">Search</a>
+      <a href="scan.html"><img src="assets/nav-scan.png" alt="">Scan</a>
+      <a href="list.html"><img src="assets/nav-list.png" alt="">List</a>
+      <a href="budget.html" class="active"><img src="assets/icon-budget.png" alt="">Budget</a>
+      <a href="profile.html"><img src="assets/nav-profile.png" alt="">Profile</a>
+    </nav>
+  </aside>
+
+  <main class="app-main">
+    <h1 class="hello">Stretch Your Budget</h1>
+    <p class="page-lead">Tell us your weekly food budget and we'll build a week's basket that covers every food group, gets the most out of each dollar, and shows where your money goes furthest.</p>
+
+    <form class="planner-controls" id="planner">
+      <div class="field inline">
+        <label for="budget">Weekly budget</label>
+        <div class="money-input"><span>$</span><input id="budget" type="number" min="10" max="1000" step="5" inputmode="decimal"></div>
+      </div>
+      <div class="field inline">
+        <label for="store">Store</label>
+        <select id="store" class="select store"></select>
+      </div>
+      <fieldset class="goal-picker">
+        <legend>Plan for</legend>
+        <div id="goals"></div>
+      </fieldset>
+    </form>
+
+    <section class="plan-summary">
+      <div><span>Spent</span><strong id="pl-spent"></strong></div>
+      <div><span>Left over</span><strong id="pl-left"></strong></div>
+      <div><span>Per day</span><strong id="pl-day"></strong></div>
+      <div><span>Basket score</span><strong id="pl-score"></strong></div>
+    </section>
+    <div class="plan-bar" aria-hidden="true"><div id="pl-bar"></div></div>
+    <p class="plan-groups" id="pl-groups"></p>
+
+    <section class="item-list wide plan-basket">
+      <div class="plan-head">
+        <h3>Your week's basket</h3>
+        <button class="button" id="add-plan" type="button">Add plan to my list</button>
+      </div>
+      <div class="list-table-wrap">
+        <table class="list-table">
+          <thead><tr><th>Product</th><th>Qty</th><th>Each</th><th>Total</th><th>Score</th></tr></thead>
+          <tbody id="pl-items"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="item-list wide">
+      <h3>Where this basket costs least</h3>
+      <ul class="store-compare" id="pl-stores"></ul>
+    </section>
+
+    <section class="item-list wide">
+      <h3>Money-saving tips</h3>
+      <ul class="tips" id="pl-tips"></ul>
+    </section>
+    <p class="sample-note">Prices and scores use sample data for this demo. The basket is an example plan, not dietary advice.</p>
+  </main>
+</div>
+
+<p class="copyright">© 2026 Healthy Ecosystems</p>
+</div>
+<script src="data.js?v=13"></script>
+<script src="app.js?v=13"></script>
+</body>
+</html>

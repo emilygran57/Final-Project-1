@@ -28,6 +28,7 @@ const STORES = [
 ];
 
 const WEEKLY_BUDGET = 100;
+const BUDGET_KEY = "he-weekly-budget";
 const LIST_KEY = "he-shopping-list";
 
 const SAMPLE_LIST = [
@@ -172,6 +173,103 @@ function summarizeList(list) {
     ecosystem: weighted("ecosystem"),
     spent: spent
   };
+}
+
+// ---------- Weekly budget ----------
+function getBudget() {
+  try {
+    const saved = Number(localStorage.getItem(BUDGET_KEY));
+    if (saved > 0) return saved;
+  } catch (e) { /* storage unavailable: use the default */ }
+  return WEEKLY_BUDGET;
+}
+
+function setBudget(amount) {
+  try { localStorage.setItem(BUDGET_KEY, String(amount)); } catch (e) { /* ignore */ }
+}
+
+// What each planner goal rewards, for one product at one store
+const PLAN_GOALS = {
+  balanced: { label: "Balanced", value: function (s) { return s.ecosystem; } },
+  health: { label: "Healthiest", value: function (s) { return s.health; } },
+  local: { label: "Most local", value: function (s) { return 20 + s.localShare * 80; } },
+  // Lowest cost buys a smaller basket of cheaper items and keeps the rest as savings
+  savings: { label: "Lowest cost", maxEach: 2, value: function (s) { return Math.max(0, 100 - s.price * 10); } }
+};
+
+// The food groups a week's basket should cover, in the order they are filled
+const PLAN_GROUPS = ["Produce", "Dairy", "Pantry", "Meat"];
+const PLAN_MAX_EACH = 3;
+
+// Build a sample weekly basket that fits the budget. Each step adds the item
+// with the best value for money for the chosen goal, covering every food group
+// first and favoring variety over buying more of the same thing.
+function planBasket(budget, storeId, goalId) {
+  const store = findStore(storeId);
+  const goal = PLAN_GOALS[goalId] || PLAN_GOALS.balanced;
+  const options = PRODUCTS.map(function (product) {
+    const score = scoreProduct(product, store);
+    return { product: product, score: score, qty: 0 };
+  });
+  const maxEach = goal.maxEach || PLAN_MAX_EACH;
+  let left = budget;
+
+  function worth(option) {
+    // Goal value per dollar, softened so cheap items don't crowd out everything
+    return goal.value(option.score) / Math.sqrt(option.score.price) / (1 + option.qty);
+  }
+
+  function pick(candidates) {
+    const affordable = candidates.filter(function (o) { return o.qty < maxEach && o.score.price <= left; });
+    if (!affordable.length) return null;
+    return affordable.sort(function (a, b) { return worth(b) - worth(a); })[0];
+  }
+
+  PLAN_GROUPS.forEach(function (group) {
+    const choice = pick(options.filter(function (o) { return o.product.category === group; }));
+    if (choice) { choice.qty += 1; left -= choice.score.price; }
+  });
+
+  // Then top up with items that are at least "medium" for the goal; skip snacks.
+  // Money that would only go on low-scoring items is left over as savings.
+  const worthAdding = options.filter(function (o) {
+    return o.product.category !== "Snacks" && goal.value(o.score) >= 50;
+  });
+  let choice;
+  while ((choice = pick(worthAdding))) {
+    choice.qty += 1;
+    left -= choice.score.price;
+  }
+
+  const items = options.filter(function (o) { return o.qty > 0; })
+    .map(function (o) { return { product: o.product, score: o.score, qty: o.qty, cost: o.qty * o.score.price }; })
+    .sort(function (a, b) { return PLAN_GROUPS.indexOf(a.product.category) - PLAN_GROUPS.indexOf(b.product.category) || b.cost - a.cost; });
+  const spent = budget - left;
+  const ecosystem = spent ? Math.round(items.reduce(function (t, i) { return t + i.score.ecosystem * i.cost; }, 0) / spent) : 0;
+  const groups = PLAN_GROUPS.filter(function (g) { return items.some(function (i) { return i.product.category === g; }); });
+
+  return { store: store, items: items, spent: spent, left: left, ecosystem: ecosystem, groups: groups,
+    count: items.reduce(function (t, i) { return t + i.qty; }, 0) };
+}
+
+// Cost of the same basket at another store
+function basketCostAt(items, storeId) {
+  const store = findStore(storeId);
+  return items.reduce(function (t, i) { return t + i.qty * i.product.price * store.priceFactor; }, 0);
+}
+
+// Cheaper swaps for items on the shopping list: same food group, lower price, score at least as good
+function budgetSwaps(summary) {
+  const seen = {};
+  return summary.rows.map(function (row) {
+    if (seen[row.product.id]) return null;
+    seen[row.product.id] = true;
+    const better = PRODUCTS.filter(function (p) { return p.category === row.product.category && p.id !== row.product.id; })
+      .map(function (p) { return { product: p, score: scoreProduct(p, row.store) }; })
+      .filter(function (x) { return x.score.price < row.score.price && x.score.ecosystem >= row.score.ecosystem; })
+      .sort(function (a, b) { return a.score.price - b.score.price; })[0];
+    return better ? { from: row, to: better, saves: row.score.price - better.score.price } : null;
+  }).filter(Boolean);
 }
 
 function money(value) {
