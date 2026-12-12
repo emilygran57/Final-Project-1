@@ -164,23 +164,20 @@ function revealSteps() {
 }
 
 // Profile: rank you against the sample players by points
-function renderLeaderboard(points, ecosystem) {
+// Leaderboard players with you ranked in by points (ties go to the other player)
+function rankedPlayers(points, ecosystem) {
   const you = { name: "John Doe", points: points, ecosystem: ecosystem, you: true };
-  const players = LEADERBOARD.concat([you]).sort(function (a, b) {
+  return LEADERBOARD.concat([you]).sort(function (a, b) {
     return b.points - a.points || (a.you ? 1 : b.you ? -1 : 0);
   });
-  const rank = players.indexOf(you) + 1;
-  const ahead = players[rank - 2];
+}
 
-  $("#pf-rank").textContent = "Leaderboard #" + rank;
-  $("#pf-next").textContent = ahead
-    ? (ahead.points - points + 1) + (ahead.points - points + 1 === 1 ? " point" : " points") + " to pass " + ahead.name
-    : "You're in first place!";
-
-  $("#pf-leaderboard").innerHTML = players.map(function (player, i) {
+function leaderboardRows(players, offset) {
+  return players.map(function (player, i) {
+    const rank = i + 1 + (offset || 0);
     const initials = player.name.split(" ").map(function (part) { return part[0]; }).join("");
-    return '<li class="' + (player.you ? "you" : "") + (i < 3 ? " top" + (i + 1) : "") + '">' +
-      '<span class="rank">' + (i + 1) + "</span>" +
+    return '<li class="' + (player.you ? "you" : "") + (rank <= 3 ? " top" + rank : "") + '">' +
+      '<span class="rank">' + rank + "</span>" +
       (player.you
         ? '<img class="player-photo" src="assets/profile-photo.png" alt="">'
         : '<span class="player-photo">' + escapeHTML(initials) + "</span>") +
@@ -189,6 +186,19 @@ function renderLeaderboard(points, ecosystem) {
       '<span class="player-points">' + player.points + " pts</span>" +
       "</li>";
   }).join("");
+}
+
+// Profile: rank you against the sample players by points
+function renderLeaderboard(points, ecosystem) {
+  const players = rankedPlayers(points, ecosystem);
+  const rank = players.findIndex(function (p) { return p.you; }) + 1;
+  const ahead = players[rank - 2];
+
+  $("#pf-rank").textContent = "Leaderboard #" + rank;
+  $("#pf-next").textContent = ahead
+    ? (ahead.points - points + 1) + (ahead.points - points + 1 === 1 ? " point" : " points") + " to pass " + ahead.name
+    : "You're in first place!";
+  $("#pf-leaderboard").innerHTML = leaderboardRows(players);
 }
 
 // Home calculator: show a photo of the chosen product, fading it in on each change
@@ -585,6 +595,76 @@ const pages = {
     storeSelect.addEventListener("change", render);
     households.addEventListener("input", render);
     render();
+  },
+
+  // Features: live previews of each demo screen, built from the visitor's own list
+  features: function () {
+    const summary = summarizeList(loadList());
+    const lists = topAndRecent(summary);
+    const meijer = findStore("meijer");
+    const tile = function (label, value) { return "<div><span>" + label + "</span><strong>" + value + "</strong></div>"; };
+
+    $("#pv-dashboard").innerHTML =
+      '<div class="pv-score"><span>Ecosystems Score</span><b>' + summary.ecosystem + "/<small>100</small></b>" +
+      '<div class="slide-bar"><div style="width:' + summary.ecosystem + '%"></div></div>' +
+      '<img src="assets/leaf-plant.svg" alt=""></div>' +
+      '<div class="pv-tiles">' +
+      tile('<img src="assets/icon-emissions.svg" alt=""> Emissions', summary.emissions.toFixed(1) + " kg") +
+      tile('<img src="assets/icon-local.svg" alt=""> Local dollars', money(summary.localDollars)) +
+      '<div><span><img src="assets/icon-health.svg" alt=""> Health Score</span><div class="gauge" id="pv-gauge"></div></div>' +
+      tile('<img src="assets/icon-budget.svg" alt=""> Weekly budget', "$" + Math.round(summary.spent) + " / " + getBudget()) +
+      "</div>";
+    renderGauge($("#pv-gauge"), summary.health);
+
+    $("#pv-search").innerHTML =
+      '<div class="search-field"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l5.5 5.5"/></svg><span class="pv-placeholder">Apples</span></div>' +
+      '<div class="chips"><button type="button" tabindex="-1">Milk</button><button type="button" tabindex="-1">Bread</button><button type="button" tabindex="-1">Eggs</button><button type="button" tabindex="-1">Apples</button></div>' +
+      '<div class="product-cards results">' + productCard(findProduct("apples"), "meijer") + productCard(findProduct("spinach"), "meijer") + "</div>";
+
+    const a = findProduct("potato-chips"), b = findProduct("apples");
+    const sa = scoreProduct(a, meijer), sb = scoreProduct(b, meijer);
+    const rows = [["Ecosystems Score", "ecosystem", "high", function (x) { return x.ecosystem; }],
+      ["Emissions", "emissions", "low", function (x) { return x.emissions.toFixed(2) + " kg"; }],
+      ["Health Score", "health", "high", function (x) { return x.health; }],
+      ["Price", "price", "low", function (x) { return money(x.price); }]];
+    const side = function (p, s, o) {
+      return '<div class="compare-side">' + productImage(p, "photo") + "<h3>" + escapeHTML(p.name) + "</h3>" +
+        rows.map(function (r) {
+          const wins = r[2] === "high" ? s[r[1]] > o[r[1]] : s[r[1]] < o[r[1]];
+          return '<div class="compare-row' + (wins ? " wins" : "") + '"><span>' + r[0] + "</span><strong>" + r[3](s) + "</strong></div>";
+        }).join("") + "</div>";
+    };
+    $("#pv-compare").innerHTML = '<div class="comparison">' + side(a, sa, sb) + side(b, sb, sa) + "</div>";
+
+    $("#pv-list").innerHTML = '<div class="pv-list-totals">' +
+      tile("Total", money(summary.spent)) + tile("Items", summary.rows.length) + tile("Score", summary.ecosystem + "/100") +
+      '</div><div class="item-list"><h3>Recent Purchases</h3><ul>' + itemRows(lists.recent) + "</ul></div>";
+
+    const plan = planBasket(getBudget(), "meijer", "balanced");
+    $("#pv-budget").innerHTML = '<p class="pv-caption">Weekly budget <b>' + money(getBudget()) + "</b> at Meijer, Balanced</p>" +
+      '<div class="pv-tiles">' + tile("Spent", money(plan.spent)) + tile("Left over", money(plan.left)) +
+      tile("Per day", money(plan.spent / 7)) + tile("Basket score", '<span class="pill ' + rateScore(plan.ecosystem) + '">' + plan.ecosystem + "</span>") + "</div>" +
+      '<div class="plan-bar"><div style="width:' + Math.min(100, plan.spent / getBudget() * 100) + '%"></div></div>' +
+      '<p class="pv-caption">' + plan.count + " items covering " + plan.groups.join(", ").toLowerCase() + "</p>";
+
+    const local = localDollarForList(summary);
+    const spent = local.spent || 1;
+    $("#pv-local").innerHTML = '<p class="stays-amount">' + money(local.stays) + '</p><p class="stays-label">Stays in your local community</p>' +
+      '<div class="split-bar">' + ["local", "national", "international"].map(function (k) {
+        return '<div class="seg ' + k + '" style="width:' + (local[k] / spent * 100) + '%"></div>';
+      }).join("") + "</div>" +
+      '<p class="per-dollar"><b class="green">$1.00</b> spent, <b class="green">' + money(local.stays / spent) + "</b> stays local</p>";
+
+    const players = rankedPlayers(listPoints(summary), summary.ecosystem);
+    const me = players.findIndex(function (p) { return p.you; });
+    const start = Math.max(0, Math.min(me - 1, players.length - 4));
+    $("#pv-profile").innerHTML = '<div class="pv-profile-head"><img src="assets/profile-photo.png" alt=""><div><b>John Doe</b><span>Leaderboard #' + (me + 1) + "</span></div></div>" +
+      '<div class="leaderboard"><ol>' + leaderboardRows(players.slice(start, start + 4), start) + "</ol></div>";
+
+    const apples = scoreProduct(findProduct("apples"), meijer);
+    $("#pv-scan").innerHTML = '<div class="pv-phone"><div class="pv-viewfinder"><img src="assets/nav-scan.svg" alt=""><span>Point your camera at a barcode</span></div>' +
+      '<div class="pv-scan-result">' + productImage(findProduct("apples"), "food") + "<div><b>Apples</b><span>Produce · Meijer</span></div>" +
+      '<span class="pill ' + rateScore(apples.ecosystem) + '">' + apples.ecosystem + "</span></div></div>";
   },
 
   scan: function () {
