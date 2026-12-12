@@ -1376,7 +1376,6 @@ a.feature-card:hover { transform: translateY(-4px); box-shadow: 0 8px 16px rgba(
 
 .feature-link::after { content: "→"; font-size: 18px; }
 
-.roadmap .feature-card { border: 2px dashed var(--mint); background: var(--cream); }
 
 .status {
   align-self: flex-start;
@@ -1387,7 +1386,6 @@ a.feature-card:hover { transform: translateY(-4px); box-shadow: 0 8px 16px rgba(
   font-weight: 700;
 }
 
-.roadmap .feature-card h3 { margin-top: 14px; }
 
 .pillars {
   display: grid;
