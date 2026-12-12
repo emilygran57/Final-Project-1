@@ -658,14 +658,9 @@ h1, h2, h3, p { margin: 0; }
 }
 
 .score-card .plant img {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 265px;
-  height: 216px;
-  max-width: none;
-  object-fit: cover;
-  object-position: 0 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .metrics {
@@ -683,8 +678,8 @@ h1, h2, h3, p { margin: 0; }
   background: var(--cream);
 }
 
-.metric .icon { position: absolute; left: 23px; top: 10px; width: 25px; height: 25px; }
-.metric .chart { position: absolute; right: 37px; top: 67px; width: 25px; height: 25px; }
+.metric .icon { position: absolute; left: 22px; top: 16px; width: 32px; height: 32px; }
+.metric .chart { position: absolute; right: 37px; top: 64px; width: 30px; height: 30px; }
 .metric h3 { font-size: 16px; font-weight: 600; }
 
 .metric .value {
@@ -799,7 +794,7 @@ h1, h2, h3, p { margin: 0; }
 .tradeoffs h2 { font-size: 40px; font-weight: 600; }
 .tradeoffs p { margin-top: -10px; font-size: 16px; }
 .tradeoffs .button-green { width: 361px; margin-top: 18px; }
-.tradeoffs img { position: absolute; right: 43px; bottom: 0; width: 97px; height: 94px; }
+.tradeoffs img { position: absolute; right: 43px; bottom: 16px; width: 97px; height: 94px; object-fit: contain; }
 
 /* ---------- About ---------- */
 .about-hero {
@@ -871,7 +866,7 @@ h1, h2, h3, p { margin: 0; }
   background: var(--stone);
 }
 
-.mission-box .leaves { position: absolute; left: -14px; top: 0; width: 181px; height: 127px; object-fit: cover; }
+.mission-box .leaves { position: absolute; left: 20px; top: 12px; width: 120px; height: 116px; object-fit: contain; }
 .mission-box h2 { margin-left: 145px; font-size: 40px; font-weight: 700; }
 .mission-box p { margin-top: 68px; color: #000; font-size: 24px; font-weight: 400; }
 
@@ -1366,7 +1361,7 @@ a.feature-card:hover { transform: translateY(-4px); box-shadow: 0 8px 16px rgba(
   background: var(--cream);
 }
 
-.feature-icon img { width: 28px; height: 28px; object-fit: contain; }
+.feature-icon img { width: 30px; height: 30px; object-fit: contain; }
 .feature-card h3 { margin-top: 18px; font-size: 24px; font-weight: 700; }
 .feature-card p { flex: 1; margin-top: 8px; color: #000; font-size: 17px; font-weight: 400; line-height: 1.4; }
 
