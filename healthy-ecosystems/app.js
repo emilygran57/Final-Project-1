@@ -83,7 +83,7 @@ function itemRows(rows) {
       productImage(row.product, "food") +
       "<span>" + escapeHTML(row.product.name) + "</span>" +
       '<span class="pill ' + rateScore(row.score.ecosystem) + '">' + row.score.ecosystem + "</span>" +
-      '<img class="arrow" src="assets/arrow-forward.png" alt=""></a></li>';
+      '<img class="arrow" src="assets/arrow-forward.svg" alt=""></a></li>';
   }).join("");
 }
 
